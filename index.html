@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Generator - Transform Your Images</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-slow': 'bounce 2s infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <!-- Header -->
+    <header class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-gradient-to-r from-purple-600 to-blue-600 p-2 rounded-lg">
+                        <i class="fas fa-magic text-white text-xl"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-gray-900 dark:text-white">AI Image Generator</h1>
+                </div>
+
+                <!-- Dark Mode Toggle -->
+                <button id="darkModeToggle"
+                    class="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                    <i class="fas fa-moon text-gray-600 dark:text-gray-300 dark:hidden"></i>
+                    <i class="fas fa-sun text-yellow-400 hidden dark:block"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Hero Section -->
+        <div class="text-center mb-10">
+            <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                Transformasi Gambar dengan Kekuatan AI
+            </h2>
+            <p class="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+                Upload gambar Anda dan biarkan AI kami menciptakan kombinasi yang menakjubkan.
+                Hasilkan karya seni digital yang unik dalam hitungan detik.
+            </p>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8">
+            <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                <i class="fas fa-upload mr-2 text-purple-600"></i>
+                Upload Gambar
+            </h3>
+
+            <div id="dropZone"
+                class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center hover:border-purple-500 dark:hover:border-purple-400 transition-colors cursor-pointer bg-gray-50 dark:bg-gray-700">
+                <div id="uploadContent">
+                    <i class="fas fa-cloud-upload-alt text-5xl text-gray-400 dark:text-gray-500 mb-4"></i>
+                    <p class="text-lg text-gray-600 dark:text-gray-300 mb-2">Drag & drop gambar Anda di sini</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">atau</p>
+                    <label for="fileInput"
+                        class="inline-block px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors cursor-pointer">
+                        Pilih File
+                    </label>
+                    <input type="file" id="fileInput" accept="image/*" class="hidden">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-4">Format: JPG, PNG, WebP (Max 10MB)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview and Result Section -->
+        <div class="grid md:grid-cols-2 gap-8 mb-8">
+            <!-- Original Preview -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <i class="fas fa-image mr-2 text-blue-600"></i>
+                    Original Preview
+                </h3>
+                <div id="originalPreview"
+                    class="bg-gray-100 dark:bg-gray-700 rounded-lg h-96 flex items-center justify-center">
+                    <div class="text-center">
+                        <i class="fas fa-image text-6xl text-gray-400 dark:text-gray-500 mb-4"></i>
+                        <p class="text-gray-500 dark:text-gray-400">Upload gambar untuk melihat preview</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generated Result -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <i class="fas fa-sparkles mr-2 text-yellow-600"></i>
+                    Generated Result
+                </h3>
+                <div id="resultPreview"
+                    class="bg-gray-100 dark:bg-gray-700 rounded-lg h-96 flex items-center justify-center relative">
+                    <div id="resultContent" class="text-center">
+                        <i class="fas fa-wand-magic-sparkles text-6xl text-gray-400 dark:text-gray-500 mb-4"></i>
+                        <p class="text-gray-500 dark:text-gray-400">Hasil generate akan muncul di sini</p>
+                    </div>
+
+                    <!-- Loading Spinner -->
+                    <div id="loadingSpinner"
+                        class="hidden absolute inset-0 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                        <div class="text-center">
+                            <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-purple-600 mx-auto mb-4">
+                            </div>
+                            <p class="text-gray-600 dark:text-gray-300">AI sedang memproses gambar...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Button -->
+        <div class="text-center mb-8">
+            <button id="generateBtn" disabled
+                class="px-8 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-blue-700 transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
+                <i class="fas fa-magic mr-2"></i>
+                Generate dengan AI
+            </button>
+        </div>
+
+        <!-- Download Section -->
+        <div id="downloadSection" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mt-8">
+            <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                <i class="fas fa-download mr-2 text-indigo-600"></i>
+                Download Hasil
+            </h3>
+            <div class="flex flex-wrap gap-4">
+                <button class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                    <i class="fas fa-file-download mr-2"></i>
+                    Download JPG
+                </button>
+                <button class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                    <i class="fas fa-file-download mr-2"></i>
+                    Download PNG
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="text-center">
+                <p class="text-gray-600 dark:text-gray-300">
+                    © 2025 AI Image Generator. Powered by Hafidz.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Dark Mode Toggle
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const html = document.documentElement;
+
+        // Check for saved dark mode preference
+        if (localStorage.getItem('darkMode') === 'true' ||
+            (!localStorage.getItem('darkMode') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            html.classList.add('dark');
+        }
+
+        darkModeToggle.addEventListener('click', () => {
+            html.classList.toggle('dark');
+            localStorage.setItem('darkMode', html.classList.contains('dark'));
+        });
+
+        // File Upload Handling
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const originalPreview = document.getElementById('originalPreview');
+        const generateBtn = document.getElementById('generateBtn');
+        const resultPreview = document.getElementById('resultPreview');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const resultContent = document.getElementById('resultContent');
+        const downloadSection = document.getElementById('downloadSection');
+
+        let uploadedFile = null;
+
+        // Drag and Drop
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-purple-500', 'bg-purple-50', 'dark:bg-purple-900/20');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-purple-500', 'bg-purple-50', 'dark:bg-purple-900/20');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-purple-500', 'bg-purple-50', 'dark:bg-purple-900/20');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // File Input Change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Handle File
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showNotification('Please upload an image file', 'error');
+                return;
+            }
+
+            if (file.size > 10 * 1024 * 1024) {
+                showNotification('File size must be less than 10MB', 'error');
+                return;
+            }
+
+            uploadedFile = file;
+            const reader = new FileReader();
+
+            reader.onload = (e) => {
+                originalPreview.innerHTML = `
+                    <img src="${e.target.result}" alt="Original" class="w-full h-full object-contain rounded-lg">
+                `;
+                generateBtn.disabled = false;
+                showNotification('Image uploaded successfully!', 'success');
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        // Generate Button
+        generateBtn.addEventListener('click', async () => {
+            if (!uploadedFile) return;
+
+            // Show loading
+            loadingSpinner.classList.remove('hidden');
+            resultContent.classList.add('hidden');
+            generateBtn.disabled = true;
+
+            try {
+                // Kirim file ke API pakai axios
+                const formData = new FormData();
+                formData.append('file', uploadedFile);
+
+                const response = await axios.post('https://workflow.edu-all.com/webhook/generate-image', formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data'
+                    },
+                    responseType: 'blob'
+                });
+
+                // Ambil URL hasil gambar dari response API
+                // Buat URL dari data biner (Blob)
+                const resultImageBlob = response.data;
+
+                const resultImageUrl = URL.createObjectURL(resultImageBlob);
+
+                loadingSpinner.classList.add('hidden');
+                resultPreview.innerHTML = `
+            <img src="${resultImageUrl}" alt="Generated Result" class="w-full h-full object-contain rounded-lg" id="generatedAI">
+        `;
+
+                downloadSection.classList.remove('hidden');
+                generateBtn.disabled = false;
+
+                showNotification('Image generated successfully!', 'success');
+            } catch (error) {
+                loadingSpinner.classList.add('hidden');
+                generateBtn.disabled = false;
+                showNotification('Failed to generate image!', 'error');
+                console.error(error);
+            }
+        });
+
+
+        // Notification Function
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full z-50`;
+
+            if (type === 'success') {
+                notification.classList.add('bg-green-500', 'text-white');
+            } else {
+                notification.classList.add('bg-red-500', 'text-white');
+            }
+
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Download Buttons
+        document.querySelectorAll('#downloadSection button').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const format = e.target.textContent.includes('JPG') ? 'JPG' : 'PNG';
+                console.log(format);
+
+                downloadImage(format)
+            });
+        });
+
+        // Download Image 
+        function downloadImage(format) {
+            const img = document.getElementById("generatedAI");
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+
+            // Set ukuran canvas sesuai ukuran gambar
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+
+            // Gambar ulang ke canvas
+            ctx.drawImage(img, 0, 0);
+
+            // Tentukan format file
+            let mimeType = format === "JPG" ? "image/jpeg" : "image/png";
+
+            // Convert ke DataURL
+            const dataUrl = canvas.toDataURL(mimeType);
+
+            // Buat link untuk download
+            const link = document.createElement("a");
+            link.href = dataUrl;
+            link.download = `downloaded-image.${format}`;
+            link.click();
+        }
+    </script>
+</body>
+
+</html>
